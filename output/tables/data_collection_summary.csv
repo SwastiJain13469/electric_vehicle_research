@@ -1,0 +1,5 @@
+"file_path","exists","size_mb","rows","cols","checked_at"
+"data/raw/EV_Charging_Stations_structured.csv",FALSE,NA,NA,NA,"2026-12-17 11:18:14.483188"
+"data/raw/india_statewise_population_income.csv",TRUE,0,36,6,"2026-12-17 11:18:14.501606"
+"data/raw/state_month_fuel_aggregated.csv",TRUE,0.39,13270,4,"2026-12-17 11:18:14.550115"
+"data/raw/vehicle_registrations_500k.csv",TRUE,78.52,500000,15,"2026-12-17 11:18:19.750352"

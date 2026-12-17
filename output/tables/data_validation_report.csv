@@ -1,0 +1,6 @@
+"check_name","passed","details"
+"state_ut_count_36",TRUE,"Row count = 36 (expected 36)"
+"clean_state_unique_non_empty",TRUE,"Missing states = 0, Unique states = 36"
+"stations_and_density_valid",TRUE,"Min stations = 1, Max density = 9.43"
+"ev_share_pct_in_range",TRUE,"States with vehicle data = 35, Zero/missing registration states = 1"
+"missing_vehicle_reg_states_flagged",TRUE,"Zero/missing registration states: Telangana"
