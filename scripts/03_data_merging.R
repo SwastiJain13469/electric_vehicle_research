@@ -3,7 +3,7 @@ library(stringr)
 # 1. Load cleaned charging stations + raw population/income + raw EV registration
 charging <- read.csv("data/cleaned/EV_Charging_Stations_structured.csv", stringsAsFactors = FALSE)
 pop_inc  <- read.csv("data/raw/india_statewise_population_income.csv", stringsAsFactors = FALSE)
-ev_reg   <- read.csv("data/raw/ev_registration_raw.csv", stringsAsFactors = FALSE)
+#ev_reg   <- read.csv("data/raw/ev_registration_raw.csv", stringsAsFactors = FALSE)
 
 # Helper: State / UT names ko ek uniform format mein lana
 
@@ -31,6 +31,9 @@ clean_state <- function(x) {
     "jammu and kashmir" = "Jammu & Kashmir (UT)",
     "ladakh" = "Ladakh (UT)",
     "lakshadweep" = "Lakshadweep (UT)",
+    "andaman and nicobar island" = "Andaman & Nicobar Islands (UT)",
+    "ut of dnh and dd" = "Dadra & Nagar Haveli and Daman & Diu (UT)",
+    
     "puducherry" = "Puducherry (UT)"
   )
   
@@ -88,6 +91,45 @@ if ("Population.2026..projected." %in% names(merged_df)) {
 
 # 6. Save final merged dataset
 dir.create("data/cleaned", showWarnings = FALSE, recursive = TRUE)
+# --- Vehicle & EV registrations aggregation (from vehicle_registrations_500k.csv) ---
+veh_df <- if (requireNamespace("data.table", quietly = TRUE)) {
+  as.data.frame(data.table::fread("data/raw/vehicle_registrations_500k.csv"))
+} else {
+  read.csv("data/raw/vehicle_registrations_500k.csv", stringsAsFactors = FALSE)
+}
+
+veh_df$state_clean <- clean_state(veh_df$stateName)
+veh_df$vehicleCount <- as.numeric(veh_df$vehicleCount)
+veh_df$vehicleCount[is.na(veh_df$vehicleCount)] <- 0
+
+# EV rows identify karein (ELECTRIC / EV / PURE EV / BATTERY / PLUG-IN)
+is_ev <- grepl("electric|\\bev\\b|battery|plug", tolower(veh_df$fuelName))
+
+total_veh_by_state <- aggregate(
+  vehicleCount ~ state_clean,
+  data = veh_df,
+  FUN = sum
+)
+names(total_veh_by_state)[2] <- "total_vehicle_registrations"
+
+ev_veh_by_state <- aggregate(
+  vehicleCount ~ state_clean,
+  data = veh_df[is_ev, ],
+  FUN = sum
+)
+names(ev_veh_by_state)[2] <- "ev_registrations"
+
+merged_df <- merge(merged_df, total_veh_by_state, by = "state_clean", all.x = TRUE)
+merged_df <- merge(merged_df, ev_veh_by_state, by = "state_clean", all.x = TRUE)
+
+merged_df$total_vehicle_registrations[is.na(merged_df$total_vehicle_registrations)] <- 0
+merged_df$ev_registrations[is.na(merged_df$ev_registrations)] <- 0
+merged_df$ev_share_pct <- ifelse(
+  merged_df$total_vehicle_registrations > 0,
+  (merged_df$ev_registrations / merged_df$total_vehicle_registrations) * 100,
+  0
+)
+
 write.csv(merged_df, "data/cleaned/merged_state_ev_infrastructure.csv", row.names = FALSE)
 
 # 7. Quick check in Console
